@@ -2,9 +2,9 @@
 
 ## 1. Calculation core (`app/wht.js`)
 
-- [x] 1.1 Implement `parseAmount(str)` → integer cents or an error code (empty, not-a-number, not-positive, too-many-decimals, too-large), stripping commas and whitespace; verify with `node --test tests/` covering "1000", "1,500.50", "", "abc", "0", "-50", "10.555", and a value above the cap
+- [x] 1.1 Implement `parseAmount(str)` → integer cents or an error code (empty, not-a-number, not-positive, too-many-decimals, too-large), stripping commas and whitespace; verify with `node --test` covering "1000", "1,500.50", "", "abc", "0", "-50", "10.555", and a value above the cap
 - [x] 1.2 Implement `fromTotal(cents)` and `fromRest(cents)` using integer half-up rounding at 65/1000 and 1000/935 (design §3); verify the spec examples pass in `tests/wht.test.mjs` (1000 → 65.00/935.00, 123.45 → 8.02/115.43, rest 935 → 1000.00/65.00, rest 100 → 106.95/6.95, 2500000 → 162500.00/2337500.00)
-- [x] 1.3 Add a reconciliation test that loops over many amounts (e.g. every cent from 0.01 to 100.00 plus random large values) in both directions and asserts cut + rest == total; verify `node --test tests/` passes
+- [x] 1.3 Add a reconciliation test that loops over many amounts (e.g. every cent from 0.01 to 100.00 plus random large values) in both directions and asserts cut + rest == total; verify `node --test` passes
 - [x] 1.4 Implement `formatLe(cents)` → "Le 2,500,000.00"; verify unit tests for 0.01, 1000.00, and 2,500,000.00
 
 ## 2. Calculator screen
@@ -22,7 +22,7 @@
 ## 4. Sharing and docs
 
 - [ ] 4.1 Add `.github/workflows/pages.yml` that deploys `app/` to GitHub Pages on push to `main`; verify the YAML lints and that the workflow run succeeds once the repo is on GitHub with Pages set to "GitHub Actions" (needs the user to push and enable Pages)
-- [x] 4.2 Update `README.md`: what the app does, the 6.5% rate, how to share the link, how to install on Android, how to run tests (`node --test tests/`), and how to change the rate (constant plus cache version bump); verify the test command runs as written
+- [x] 4.2 Update `README.md`: what the app does, the 6.5% rate, how to share the link, how to install on Android, how to run tests (`node --test`), and how to change the rate (constant plus cache version bump); verify the test command runs as written
 
 ## 5. End-to-end check
 

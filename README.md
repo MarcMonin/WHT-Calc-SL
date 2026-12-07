@@ -46,7 +46,7 @@ Money is handled as whole cents, so there are no rounding errors. Cents are roun
 Needs Node.js 18 or newer:
 
 ```sh
-node --test tests/
+node --test
 ```
 
 To try the app locally, serve the `app` folder (for example `python -m http.server --directory app`) and open http://localhost:8000.
