@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>WHT Calc</title>
-  <meta name="description" content="Sierra Leone withholding tax calculator at 6.5%">
+  <title>WHT Calculator</title>
+  <meta name="description" content="Sierra Leone withholding tax calculator (6.5% by default)">
   <meta name="theme-color" content="#0b7a3b">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
@@ -16,23 +16,40 @@
 <body>
   <main>
     <header>
-      <h1>WHT Calc</h1>
-      <p class="rate">Sierra Leone withholding tax · <strong id="rate">6.5%</strong></p>
+      <h1>WHT Calculator</h1>
+      <p class="rate">
+        Sierra Leone withholding tax ·
+        <button type="button" id="rate" class="rate-chip" aria-expanded="false" aria-controls="rate-form"><span id="rate-value">6.5%</span> <span aria-hidden="true">✎</span></button>
+        <span id="rate-custom" class="badge" hidden>custom</span>
+      </p>
     </header>
+
+    <form id="rate-form" class="rate-form" novalidate autocomplete="off" hidden>
+      <label for="rate-input">Tax rate (%)</label>
+      <div class="rate-row">
+        <input id="rate-input" type="text" inputmode="decimal" aria-describedby="rate-error">
+        <button type="submit">Save</button>
+      </div>
+      <p id="rate-error" class="error" role="alert" hidden></p>
+      <div class="rate-actions">
+        <button type="button" id="rate-cancel">Cancel</button>
+        <button type="button" id="rate-reset">Reset to 6.5%</button>
+      </div>
+    </form>
 
     <form id="calc" novalidate autocomplete="off">
       <label for="amount">Amount (Le)</label>
-      <input id="amount" name="amount" type="text" inputmode="decimal" placeholder="e.g. 1,500.50" aria-describedby="error">
+      <input id="amount" name="amount" type="text" inputmode="decimal" placeholder="e.g. 1000" aria-describedby="error">
       <p id="error" class="error" role="alert" hidden></p>
 
       <div class="buttons">
         <button type="submit" value="total">
-          From total
-          <small>amount is before tax</small>
+          Calculate tax from total
+          <small>Tax is taken from the total amount</small>
         </button>
         <button type="submit" value="rest">
-          From rest
-          <small>amount is after tax</small>
+          Add Tax to total
+          <small>Tax is added to the total amount</small>
         </button>
       </div>
     </form>
@@ -41,7 +58,7 @@
       <p id="direction" class="direction"></p>
       <dl>
         <div><dt>Total</dt><dd id="total"></dd></div>
-        <div><dt>Cut (6.5%)</dt><dd id="cut"></dd></div>
+        <div><dt id="tax-label">Tax</dt><dd id="tax"></dd></div>
         <div><dt>Rest</dt><dd id="rest"></dd></div>
       </dl>
     </section>

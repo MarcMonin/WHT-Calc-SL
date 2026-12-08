@@ -21,12 +21,12 @@
 
 ## 4. Sharing and docs
 
-- [ ] 4.1 Add `.github/workflows/pages.yml` that deploys `app/` to GitHub Pages on push to `main`; verify the YAML lints and that the workflow run succeeds once the repo is on GitHub with Pages set to "GitHub Actions" (needs the user to push and enable Pages)
+- [x] 4.1 Add `.github/workflows/pages.yml` that deploys `app/` to GitHub Pages on push to `main`; verify the YAML lints and that the workflow run succeeds once the repo is on GitHub with Pages set to "GitHub Actions" (needs the user to push and enable Pages)
 - [x] 4.2 Update `README.md`: what the app does, the 6.5% rate, how to share the link, how to install on Android, how to run tests (`node --test`), and how to change the rate (constant plus cache version bump); verify the test command runs as written
 
 ## 5. End-to-end check
 
-- [ ] 5.1 On a real Android phone: open the Pages link, install to the home screen, launch it, run both buttons, switch to airplane mode, relaunch, and calculate again; verify every `app-delivery` scenario holds
+- [x] 5.1 On a real Android phone: open the Pages link, install to the home screen, launch it, run both buttons, switch to airplane mode, relaunch, and calculate again; verify every `app-delivery` scenario holds
 
 ## Workflow follow-up
 

@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { parseAmount, fromTotal, fromRest, formatLe } = require('../app/wht.js');
+const { DEFAULT_RATE_BP, parseAmount, parseRate, formatRate, fromTotal, fromRest, formatLe } = require('../app/wht.js');
+
+const BP = DEFAULT_RATE_BP; // 6.5%
 
 test('parseAmount accepts valid amounts', () => {
   assert.deepEqual(parseAmount('1000'), { cents: 100000 });
@@ -28,31 +30,49 @@ test('parseAmount rejects invalid amounts', () => {
 });
 
 test('fromTotal matches spec examples', () => {
-  assert.deepEqual(fromTotal(100000), { total: 100000, cut: 6500, rest: 93500 });
-  assert.deepEqual(fromTotal(12345), { total: 12345, cut: 802, rest: 11543 });
-  assert.deepEqual(fromTotal(250000000), { total: 250000000, cut: 16250000, rest: 233750000 });
+  assert.deepEqual(fromTotal(100000, BP), { total: 100000, tax: 6500, rest: 93500 });
+  assert.deepEqual(fromTotal(12345, BP), { total: 12345, tax: 802, rest: 11543 });
+  assert.deepEqual(fromTotal(250000000, BP), { total: 250000000, tax: 16250000, rest: 233750000 });
 });
 
 test('fromTotal rounds halves up', () => {
   // 0.10 * 6.5% = 0.0065 -> 0.01; 0.07 * 6.5% = 0.00455 -> 0.00
-  assert.equal(fromTotal(10).cut, 1);
-  assert.equal(fromTotal(7).cut, 0);
+  assert.equal(fromTotal(10, BP).tax, 1);
+  assert.equal(fromTotal(7, BP).tax, 0);
+});
+
+test('custom rates', () => {
+  assert.deepEqual(fromTotal(100000, 725), { total: 100000, tax: 7250, rest: 92750 });
+  assert.deepEqual(fromRest(93000, 700), { total: 100000, tax: 7000, rest: 93000 });
+});
+
+test('fromRest rejects totals above the maximum', () => {
+  assert.deepEqual(fromRest(99999999999999, 9999), { error: 'result-too-large' });
+  // At 6.5% the largest rest that still fits is Le 934,999,999,999.99
+  assert.deepEqual(fromRest(93499999999999, BP), { total: 99999999999999, tax: 6500000000000, rest: 93499999999999 });
+  assert.deepEqual(fromRest(93500000000000, BP), { error: 'result-too-large' });
 });
 
 test('fromRest matches spec examples', () => {
-  assert.deepEqual(fromRest(93500), { total: 100000, cut: 6500, rest: 93500 });
-  assert.deepEqual(fromRest(10000), { total: 10695, cut: 695, rest: 10000 });
+  assert.deepEqual(fromRest(93500, BP), { total: 100000, tax: 6500, rest: 93500 });
+  assert.deepEqual(fromRest(10000, BP), { total: 10695, tax: 695, rest: 10000 });
 });
 
-test('cut + rest always equals total', () => {
+test('tax + rest always equals total', () => {
   const amounts = [];
   for (let c = 1; c <= 10000; c++) amounts.push(c);
   for (let i = 0; i < 2000; i++) amounts.push(1 + Math.floor(Math.random() * 99999999999999));
   amounts.push(99999999999999);
-  for (const c of amounts) {
-    for (const r of [fromTotal(c), fromRest(c)]) {
-      assert.ok(Number.isSafeInteger(r.total) && r.cut >= 0, `bad result for ${c}`);
-      assert.equal(r.cut + r.rest, r.total, `mismatch for ${c}`);
+  for (const bp of [1, 650, 725, 5000, 9999]) {
+    for (const c of amounts) {
+      for (const r of [fromTotal(c, bp), fromRest(c, bp)]) {
+        if (r.error) {
+          assert.equal(r.error, 'result-too-large');
+          continue;
+        }
+        assert.ok(Number.isSafeInteger(r.total) && r.total <= 99999999999999 && r.tax >= 0, `bad result for ${c} at ${bp}`);
+        assert.equal(r.tax + r.rest, r.total, `mismatch for ${c} at ${bp}`);
+      }
     }
   }
 });
@@ -62,4 +82,31 @@ test('formatLe', () => {
   assert.equal(formatLe(100000), 'Le 1,000.00');
   assert.equal(formatLe(250000000), 'Le 2,500,000.00');
   assert.equal(formatLe(99999999999999), 'Le 999,999,999,999.99');
+});
+
+test('parseRate accepts valid rates', () => {
+  assert.deepEqual(parseRate('7'), { bp: 700 });
+  assert.deepEqual(parseRate('7.25'), { bp: 725 });
+  assert.deepEqual(parseRate('7.5%'), { bp: 750 });
+  assert.deepEqual(parseRate(' 6.5 '), { bp: 650 });
+  assert.deepEqual(parseRate('0.01'), { bp: 1 });
+  assert.deepEqual(parseRate('99.99 %'), { bp: 9999 });
+});
+
+test('parseRate rejects invalid rates', () => {
+  assert.deepEqual(parseRate(''), { error: 'empty' });
+  assert.deepEqual(parseRate('%'), { error: 'empty' });
+  assert.deepEqual(parseRate('abc'), { error: 'not-a-number' });
+  assert.deepEqual(parseRate('0'), { error: 'out-of-range' });
+  assert.deepEqual(parseRate('100'), { error: 'out-of-range' });
+  assert.deepEqual(parseRate('-3'), { error: 'out-of-range' });
+  assert.deepEqual(parseRate('7.125'), { error: 'too-many-decimals' });
+});
+
+test('formatRate', () => {
+  assert.equal(formatRate(650), '6.5%');
+  assert.equal(formatRate(700), '7%');
+  assert.equal(formatRate(725), '7.25%');
+  assert.equal(formatRate(1), '0.01%');
+  assert.equal(formatRate(9999), '99.99%');
 });
