@@ -8,6 +8,8 @@
   --primary-text: #ffffff;
   --secondary: #0060a8;
   --error: #b3261e;
+  --badge: #f5c542;
+  --badge-text: #3a2c00;
   color-scheme: light dark;
 }
 
@@ -21,6 +23,8 @@
     --primary: #1b7f45;
     --secondary: #2471b5;
     --error: #ff8a80;
+    --badge: #8a6d00;
+    --badge-text: #fff4cc;
   }
 }
 
@@ -45,6 +49,54 @@ h1 { margin: 0; font-size: 1.6rem; }
 
 .rate { margin: 4px 0 24px; color: var(--muted); }
 .rate strong { color: var(--text); }
+
+.rate-chip {
+  min-height: 32px;
+  padding: 2px 12px;
+  font-size: 1rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  vertical-align: baseline;
+}
+
+.badge {
+  margin-left: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--badge-text);
+  background: var(--badge);
+}
+
+.rate-form {
+  margin: -8px 0 24px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.rate-row { display: flex; gap: 8px; }
+.rate-row input { flex: 1; min-width: 0; }
+.rate-row button { min-height: 56px; padding: 0 20px; }
+
+.rate-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.rate-actions button {
+  min-height: 48px;
+  font-size: 1rem;
+  color: var(--text);
+  background: transparent;
+  border: 2px solid var(--border);
+}
 
 label { display: block; font-weight: 600; margin-bottom: 6px; }
 

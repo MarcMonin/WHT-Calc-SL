@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Calculate Sierra Leone withholding tax (WHT) at a fixed 6.5% rate in both directions: splitting a gross total into the cut and the rest, or rebuilding the total and the cut from a known rest.
+Calculate Sierra Leone withholding tax (WHT) at a 6.5% default rate, or a custom rate the user sets, in both directions: taking the tax out of a total to get the tax and the rest, or adding tax to a known rest to get the tax and the total.
 
 ## Requirements
 
