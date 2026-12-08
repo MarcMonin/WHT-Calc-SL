@@ -11,8 +11,8 @@
   };
 
   var DIRECTIONS = {
-    total: { calc: WHT.fromTotal, label: 'Calculated from total' },
-    rest: { calc: WHT.fromRest, label: 'Calculated from rest' }
+    total: { calc: WHT.fromTotal, label: 'Tax taken from the total' },
+    rest: { calc: WHT.fromRest, label: 'Tax added to the total' }
   };
 
   var form = document.getElementById('calc');
@@ -24,7 +24,7 @@
     document.getElementById(id).textContent = text;
   }
 
-  // Pressing Enter in the field submits with the first button ("From total").
+  // Pressing Enter in the field submits with the first button ("Calculate tax from total").
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     var direction = DIRECTIONS[(e.submitter && e.submitter.value) || 'total'];
@@ -44,7 +44,7 @@
     input.removeAttribute('aria-invalid');
     show('direction', direction.label);
     show('total', WHT.formatLe(r.total));
-    show('cut', WHT.formatLe(r.cut));
+    show('tax', WHT.formatLe(r.tax));
     show('rest', WHT.formatLe(r.rest));
     results.hidden = false;
   });

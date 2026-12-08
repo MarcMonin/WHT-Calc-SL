@@ -4,12 +4,12 @@ A tiny phone app that works out Sierra Leone withholding tax (WHT) at **6.5%**.
 
 Type an amount, then press:
 
-- **From total**: the amount is before tax. You get the cut (6.5%) and the rest.
-  Example: Le 1,000.00 → cut Le 65.00, rest Le 935.00.
-- **From rest**: the amount is what is left after tax. You get the cut and the original total.
-  Example: Le 935.00 → total Le 1,000.00, cut Le 65.00.
+- **Calculate tax from total**: tax is taken from the amount. You get the tax (6.5%) and the rest.
+  Example: Le 1,000.00 → tax Le 65.00, rest Le 935.00.
+- **Add Tax to total**: the amount is what should be left after tax. You get the tax and the total it is taken from.
+  Example: Le 935.00 → total Le 1,000.00, tax Le 65.00.
 
-Amounts are shown in Leones with 2 decimals, and the cut plus the rest always equals the total exactly.
+Amounts are shown in Leones with 2 decimals, and the tax plus the rest always equals the total exactly.
 
 **Open the app:** https://marcmonin.github.io/WHT-Calc-SL/
 
@@ -55,9 +55,3 @@ To try the app locally, serve the `app` folder (for example `python -m http.serv
 
 1. In `app/wht.js`, change `RATE_PER_MILLE` (65 means 6.5%) and `RATE_PERCENT`, then update the "6.5%" text in `app/index.html` and the expected values in `tests/wht.test.mjs`.
 2. In `app/sw.js`, bump `CACHE` (e.g. `wht-calc-v1` → `wht-calc-v2`) so phones replace their offline copy.
-
-## Publishing
-
-Every push to `main` runs the tests and publishes the `app` folder to GitHub Pages (`.github/workflows/pages.yml`).
-
-One-time setup: in the GitHub repo go to **Settings → Pages → Source** and choose **GitHub Actions**. On a free GitHub account the repo must be public for Pages to work.

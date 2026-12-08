@@ -34,16 +34,18 @@
     return { cents: cents };
   }
 
-  // The amount is the total: cut = 6.5% of total, rest = total - cut.
+  // "Calculate tax from total": the amount is the total,
+  // tax = 6.5% of total, rest = total - tax.
   function fromTotal(totalCents) {
-    var cut = Number(roundDiv(BigInt(totalCents) * RATE_PER_MILLE, 1000n));
-    return { total: totalCents, cut: cut, rest: totalCents - cut };
+    var tax = Number(roundDiv(BigInt(totalCents) * RATE_PER_MILLE, 1000n));
+    return { total: totalCents, tax: tax, rest: totalCents - tax };
   }
 
-  // The amount is what is left after the cut: total = rest / 0.935.
+  // "Add tax to total": the amount is what is left after tax,
+  // total = rest / 0.935, tax = total - rest.
   function fromRest(restCents) {
     var total = Number(roundDiv(BigInt(restCents) * 1000n, 1000n - RATE_PER_MILLE));
-    return { total: total, cut: total - restCents, rest: restCents };
+    return { total: total, tax: total - restCents, rest: restCents };
   }
 
   var groupFormat = new Intl.NumberFormat('en-US');
