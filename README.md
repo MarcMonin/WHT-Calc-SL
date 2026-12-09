@@ -1,23 +1,26 @@
 # WHT Calculator for Sierra Leone
 
-A tiny phone app that works out Sierra Leone withholding tax (WHT). The rate is **6.5%** by default and can be changed when needed.
+A tiny phone app that works out Sierra Leone withholding tax (WHT). The WHT rate is **6.5%** by default and can be changed. A Goods and Services Tax (GST) can be added for invoices that carry one.
 
-Type an amount, then press:
+The screen always shows **Total**, **WHT** and **Net**. Type the amount you know in **Total** or in **Net**; the other fields fill in as you type, and the one you did not type in is marked *calculated*.
 
-- **Calculate tax from total**: tax is taken from the amount. You get the tax and the rest.
-  Example: Le 1,000.00 → tax Le 65.00, rest Le 935.00.
-- **Add Tax to total**: the amount is what should be left after tax. You get the tax and the total it is taken from.
-  Example: Le 935.00 → total Le 1,000.00, tax Le 65.00.
+- Type in **Total**: the WHT is taken from it and you get the Net.
+  Example: Total 1000 → WHT (6.5%) Le 65.00, Net 935.00.
+- Type in **Net**: you get the Total it comes from.
+  Example: Net 935 → Total 1,000.00, WHT (6.5%) Le 65.00.
 
-Amounts are shown in Leones with 2 decimals, and the tax plus the rest always equals the total exactly.
+Amounts are in Leones with 2 decimals, and Total + GST − WHT always equals Net exactly. **Clear** empties everything.
 
-### Use a different rate
+### Edit rates
 
-Tap the rate under the title (**6.5% ✎**), type the new rate (e.g. `7` or `7.25`) and press **Save**. Rates above 0% and below 100%, with up to 2 decimals, are accepted.
+Tap **Edit rates** (top right) to open the rate settings, then press **Save**:
 
-- The phone remembers the rate, offline too, and a **custom** badge shows while it is not 6.5%. The result shows the rate used, e.g. **Tax (7%)**.
-- To go back, tap the rate and press **Reset to 6.5%**.
-- Saving or resetting the rate clears the current result, so calculate again afterwards.
+- **Withholding tax (WHT) rate**: e.g. `7` or `7.25`. A **custom** badge shows next to WHT while it is not 6.5%.
+- **Add Goods and Services Tax (GST)**: tick it to add GST on top of the total. The **GST rate** field (15% by default) appears once it is ticked. A **GST** line then shows between Total and WHT. The WHT stays a percentage of the total before GST, so Net = Total + GST − WHT.
+  Example with GST at 15%: Total 1000 → GST Le 150.00, WHT Le 65.00, Net 1,085.00.
+- **Reset rates** puts WHT back to 6.5% and GST back to 15%. It does not turn GST on or off.
+
+Rates above 0% and below 100%, with up to 2 decimals, are accepted. The phone remembers the settings, offline too. Saving recalculates from the amount you typed.
 
 **Open the app:** https://marcmonin.github.io/WHT-Calc-SL/
 
@@ -37,12 +40,12 @@ The app also works if someone opens `app/index.html` straight from the files, bu
 
 ## How it is built
 
-A plain web app (PWA) with no dependencies and no build step, about 30 KB in total:
+A plain web app (PWA) with no dependencies and no build step, about 35 KB in total:
 
 | File | What it does |
 |---|---|
-| `app/wht.js` | The calculation, rounding, rate parsing and Leone formatting |
-| `app/main.js` | The screen: reads the amount, shows errors and results, and the rate editor |
+| `app/wht.js` | The calculation (WHT and GST, both directions), rounding, rate parsing and Leone formatting |
+| `app/main.js` | The screen: Total and Net fields that fill each other in, errors, and the Edit rates panel |
 | `app/index.html`, `app/styles.css` | Page and layout |
 | `app/sw.js` | Offline support (caches the app on the phone) |
 | `app/manifest.webmanifest`, `app/icons/` | Name and icons for installing |
@@ -64,14 +67,14 @@ To try the app locally, serve the `app` folder (for example `python -m http.serv
 - **`dev`**: work in progress. Every push publishes it at https://marcmonin.github.io/WHT-Calc-SL/dev/ (installs as **WHT Calc dev**).
 - **`main`**: the real app. Merge `dev` into `main` (pull request) to publish it at https://marcmonin.github.io/WHT-Calc-SL/.
 
-Each deploy publishes both branches together, and the tests of both must pass. Both versions run on the same site, so a custom rate saved in one also shows in the other.
+Each deploy publishes both branches together, and the tests of both must pass. Both versions run on the same site, so rates and the GST setting saved in one also apply in the other.
 
-## Change the default rate
+## Change the default rates
 
-Users can already set their own rate in the app. To change the **default** (the rate used until someone changes it, and the one "Reset" goes back to):
+Users can already set their own rates in the app. To change the **defaults** (used until someone changes them, and what **Reset rates** goes back to):
 
-1. In `app/wht.js`, change `DEFAULT_RATE_BP`. It is in hundredths of a percent, so 650 means 6.5%.
-2. Update the "6.5%" texts in `app/index.html` (the rate shown on first load and the **Reset to 6.5%** button) and the expected values in `tests/wht.test.mjs`.
-3. In `app/sw.js`, bump `VERSION` (e.g. `wht-calc-v2` → `wht-calc-v3`) so phones replace their offline copy.
+1. In `app/wht.js`, change `DEFAULT_RATE_BP` (WHT) or `DEFAULT_GST_BP` (GST). They are in hundredths of a percent, so 650 means 6.5%.
+2. Update the "6.5%" / "15%" texts shown on first load in `app/index.html` (the **WHT (6.5%)** and **GST (15%)** labels) and the expected values in `tests/wht.test.mjs`.
+3. In `app/sw.js`, bump `VERSION` (e.g. `wht-calc-v3` → `wht-calc-v4`) so phones replace their offline copy.
 
 Phones that saved a custom rate keep it until the user resets it.
