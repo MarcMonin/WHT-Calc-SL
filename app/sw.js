@@ -2,7 +2,7 @@
 // Bump VERSION on every release so phones drop the old copy.
 // The main app and the dev copy (/dev/) share one origin, so each cache is
 // named after its scope and a worker only ever deletes its own old caches.
-var VERSION = 'wht-calc-v2';
+var VERSION = 'wht-calc-v3';
 var SCOPE = self.registration.scope;
 var CACHE = VERSION + '@' + SCOPE;
 var FILES = [

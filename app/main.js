@@ -1,9 +1,9 @@
-// Calculator screen: reads the amount, validates it and shows the results.
+// Calculator screen: Total and Net fields that fill each other in as you type,
+// and the Edit rates panel (WHT rate, optional GST).
 (function () {
   'use strict';
 
   var ERRORS = {
-    'empty': 'Enter an amount.',
     'not-a-number': 'Enter a number, like 1500 or 1,500.50.',
     'not-positive': 'The amount must be greater than zero.',
     'too-many-decimals': 'Use at most 2 decimal places.',
@@ -18,137 +18,225 @@
     'too-many-decimals': 'Use at most 2 decimal places.'
   };
 
-  var DIRECTIONS = {
-    total: { calc: WHT.fromTotal, label: 'Tax taken from the total' },
-    rest: { calc: WHT.fromRest, label: 'Tax added to the total' }
+  var KEYS = { wht: 'wht-rate-bp', gstOn: 'wht-gst-on', gst: 'wht-gst-bp' };
+
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  // Settings live in localStorage; when storage is unavailable they still
+  // apply until the app is closed. Defaults are not stored.
+  function load(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function store(key, value) {
+    try {
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+    } catch (e) {}
+  }
+
+  function loadBp(key, fallback) {
+    var bp = Number(load(key));
+    return WHT.isValidRateBp(bp) ? bp : fallback;
+  }
+
+  function storeBp(key, bp, fallback) {
+    store(key, bp === fallback ? null : String(bp));
+  }
+
+  var whtBp = loadBp(KEYS.wht, WHT.DEFAULT_RATE_BP);
+  var gstBp = loadBp(KEYS.gst, WHT.DEFAULT_GST_BP);
+  var gstOn = load(KEYS.gstOn) === '1';
+
+  function saveSettings() {
+    storeBp(KEYS.wht, whtBp, WHT.DEFAULT_RATE_BP);
+    storeBp(KEYS.gst, gstBp, WHT.DEFAULT_GST_BP);
+    store(KEYS.gstOn, gstOn ? '1' : null);
+  }
+
+  function renderRates() {
+    $('wht-label').textContent = 'WHT (' + WHT.formatRate(whtBp) + ')';
+    $('rate-custom').hidden = whtBp === WHT.DEFAULT_RATE_BP;
+    $('gst-label').textContent = 'GST (' + WHT.formatRate(gstBp) + ')';
+    $('gst-line').hidden = !gstOn;
+  }
+
+  // --- Total / Net fields -------------------------------------------------
+
+  var fields = {
+    total: { input: $('total'), box: $('total-field'), error: $('total-error'), calc: WHT.fromTotal },
+    net: { input: $('net'), box: $('net-field'), error: $('net-error'), calc: WHT.fromNet }
   };
+  var source = null; // the field the user last typed in: 'total' or 'net'
 
-  var STORAGE_KEY = 'wht-rate-bp';
-
-  var form = document.getElementById('calc');
-  var input = document.getElementById('amount');
-  var error = document.getElementById('error');
-  var results = document.getElementById('results');
-  var rateButton = document.getElementById('rate');
-  var rateCustom = document.getElementById('rate-custom');
-  var rateForm = document.getElementById('rate-form');
-  var rateInput = document.getElementById('rate-input');
-  var rateError = document.getElementById('rate-error');
-
-  function show(id, text) {
-    document.getElementById(id).textContent = text;
+  function other(name) {
+    return name === 'total' ? 'net' : 'total';
   }
 
-  // The custom rate lives in localStorage; when storage is unavailable it
-  // still applies until the app is closed.
-  function loadRate() {
-    try {
-      var bp = Number(localStorage.getItem(STORAGE_KEY));
-      if (WHT.isValidRateBp(bp)) return bp;
-    } catch (e) {}
-    return WHT.DEFAULT_RATE_BP;
+  function setError(f, message) {
+    f.error.textContent = message || '';
+    f.error.hidden = !message;
+    if (message) f.input.setAttribute('aria-invalid', 'true');
+    else f.input.removeAttribute('aria-invalid');
   }
 
-  function storeRate(bp) {
-    try {
-      if (bp === WHT.DEFAULT_RATE_BP) localStorage.removeItem(STORAGE_KEY);
-      else localStorage.setItem(STORAGE_KEY, String(bp));
-    } catch (e) {}
+  // Empty the calculated side: the other field and the tax lines.
+  function blankResults() {
+    if (source) {
+      var o = fields[other(source)];
+      o.input.value = '';
+      o.box.removeAttribute('data-calculated');
+    }
+    $('gst').textContent = '';
+    $('wht').textContent = '';
   }
 
-  var rateBp = loadRate();
+  function recalc() {
+    if (!source) return;
+    var f = fields[source];
+    var o = fields[other(source)];
+    setError(o);
+    f.box.removeAttribute('data-calculated');
 
-  function renderRate() {
-    var text = WHT.formatRate(rateBp);
-    var custom = rateBp !== WHT.DEFAULT_RATE_BP;
-    show('rate-value', text);
-    rateCustom.hidden = !custom;
-    rateButton.setAttribute('aria-label', 'Tax rate ' + text + (custom ? ' (custom)' : '') + '. Change rate');
+    var parsed = WHT.parseAmount(f.input.value);
+    var r = parsed.error ? parsed : f.calc(parsed.cents, whtBp, gstOn ? gstBp : 0);
+    if (r.error) {
+      setError(f, ERRORS[r.error]); // an empty field just blanks the results
+      return blankResults();
+    }
+
+    setError(f);
+    o.input.value = WHT.formatAmount(source === 'total' ? r.net : r.total);
+    o.box.setAttribute('data-calculated', '');
+    $('gst').textContent = WHT.formatLe(r.gst);
+    $('wht').textContent = WHT.formatLe(r.wht);
   }
 
-  function openRateEditor() {
-    rateInput.value = WHT.formatRate(rateBp).slice(0, -1);
-    rateError.hidden = true;
-    rateInput.removeAttribute('aria-invalid');
-    rateForm.hidden = false;
-    rateButton.setAttribute('aria-expanded', 'true');
-    rateInput.focus();
-    rateInput.select();
-  }
-
-  function closeRateEditor() {
-    rateForm.hidden = true;
-    rateButton.setAttribute('aria-expanded', 'false');
-    rateButton.focus();
-  }
-
-  // Saving or resetting clears the result so it never shows next to a rate it
-  // was not calculated with.
-  function setRate(bp) {
-    rateBp = bp;
-    storeRate(bp);
-    renderRate();
-    results.hidden = true;
-    closeRateEditor();
-  }
-
-  rateButton.addEventListener('click', function () {
-    if (rateForm.hidden) openRateEditor();
-    else closeRateEditor();
+  Object.keys(fields).forEach(function (name) {
+    var f = fields[name];
+    f.input.addEventListener('input', function () {
+      source = name;
+      recalc();
+    });
+    // Tapping a calculated value selects it, so typing replaces it. Deferred
+    // so the tap itself does not undo the selection on Android.
+    f.input.addEventListener('focus', function () {
+      if (!f.box.hasAttribute('data-calculated')) return;
+      setTimeout(function () {
+        f.input.select();
+      }, 0);
+    });
   });
 
-  rateForm.addEventListener('submit', function (e) {
+  // Nothing to submit: the fields calculate as you type.
+  $('calc').addEventListener('submit', function (e) {
     e.preventDefault();
-    var parsed = WHT.parseRate(rateInput.value);
-    if (parsed.error) {
-      rateError.textContent = RATE_ERRORS[parsed.error];
-      rateError.hidden = false;
-      rateInput.setAttribute('aria-invalid', 'true');
-      rateInput.focus();
+  });
+
+  $('clear').addEventListener('click', function () {
+    Object.keys(fields).forEach(function (name) {
+      fields[name].input.value = '';
+      fields[name].box.removeAttribute('data-calculated');
+      setError(fields[name]);
+    });
+    source = null;
+    blankResults();
+    fields.total.input.focus();
+  });
+
+  // --- Edit rates panel ---------------------------------------------------
+
+  var editButton = $('edit-rates');
+  var ratesForm = $('rates-form');
+  var whtInput = $('wht-rate');
+  var gstCheck = $('gst-on');
+  var gstInput = $('gst-rate');
+  var gstGroup = $('gst-rate-group');
+
+  function rateText(bp) {
+    return WHT.formatRate(bp).slice(0, -1); // without the "%"
+  }
+
+  function showRateError(input, error) {
+    var p = $(input.id + '-error');
+    p.textContent = error ? RATE_ERRORS[error] : '';
+    p.hidden = !error;
+    if (error) input.setAttribute('aria-invalid', 'true');
+    else input.removeAttribute('aria-invalid');
+  }
+
+  function openRates() {
+    whtInput.value = rateText(whtBp);
+    gstCheck.checked = gstOn;
+    gstInput.value = rateText(gstBp);
+    gstGroup.hidden = !gstOn;
+    showRateError(whtInput);
+    showRateError(gstInput);
+    ratesForm.hidden = false;
+    editButton.setAttribute('aria-expanded', 'true');
+    whtInput.focus();
+    whtInput.select();
+  }
+
+  function closeRates() {
+    ratesForm.hidden = true;
+    editButton.setAttribute('aria-expanded', 'false');
+    editButton.focus();
+  }
+
+  // Saving or resetting recalculates from the amount the user typed.
+  function applySettings() {
+    saveSettings();
+    renderRates();
+    closeRates();
+    recalc();
+  }
+
+  editButton.addEventListener('click', function () {
+    if (ratesForm.hidden) openRates();
+    else closeRates();
+  });
+
+  gstCheck.addEventListener('change', function () {
+    gstGroup.hidden = !gstCheck.checked;
+  });
+
+  ratesForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var wht = WHT.parseRate(whtInput.value);
+    var gst = gstCheck.checked ? WHT.parseRate(gstInput.value) : {};
+    showRateError(whtInput, wht.error);
+    showRateError(gstInput, gst.error);
+    if (wht.error || gst.error) {
+      (wht.error ? whtInput : gstInput).focus();
       return;
     }
-    setRate(parsed.bp);
+    whtBp = wht.bp;
+    gstOn = gstCheck.checked;
+    if (gstOn) gstBp = gst.bp;
+    applySettings();
   });
 
-  rateForm.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') closeRateEditor();
+  ratesForm.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeRates();
   });
 
-  document.getElementById('rate-cancel').addEventListener('click', closeRateEditor);
+  $('rates-cancel').addEventListener('click', closeRates);
 
-  document.getElementById('rate-reset').addEventListener('click', function () {
-    setRate(WHT.DEFAULT_RATE_BP);
+  // Resets both rates but leaves GST on or off as it is.
+  $('rates-reset').addEventListener('click', function () {
+    whtBp = WHT.DEFAULT_RATE_BP;
+    gstBp = WHT.DEFAULT_GST_BP;
+    applySettings();
   });
 
-  function showError(message) {
-    results.hidden = true;
-    error.textContent = message;
-    error.hidden = false;
-    input.setAttribute('aria-invalid', 'true');
-    input.focus();
-  }
-
-  // Pressing Enter in the field submits with the first button ("Calculate tax from total").
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
-    var direction = DIRECTIONS[(e.submitter && e.submitter.value) || 'total'];
-    var parsed = WHT.parseAmount(input.value);
-    if (parsed.error) return showError(ERRORS[parsed.error]);
-
-    var r = direction.calc(parsed.cents, rateBp);
-    if (r.error) return showError(ERRORS[r.error]);
-
-    error.hidden = true;
-    input.removeAttribute('aria-invalid');
-    show('direction', direction.label);
-    show('total', WHT.formatLe(r.total));
-    show('tax-label', 'Tax (' + WHT.formatRate(rateBp) + ')');
-    show('tax', WHT.formatLe(r.tax));
-    show('rest', WHT.formatLe(r.rest));
-    results.hidden = false;
-  });
-
-  renderRate();
+  renderRates();
 
   // Offline support. Service workers need http(s), so skip when opened as a file.
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {

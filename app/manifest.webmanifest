@@ -1,7 +1,7 @@
 {
   "name": "WHT Calculator",
   "short_name": "WHT Calc",
-  "description": "Sierra Leone withholding tax calculator at 6.5%",
+  "description": "Sierra Leone withholding tax calculator (6.5% by default, optional GST)",
   "id": "./",
   "start_url": "./",
   "scope": "./",

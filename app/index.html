@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>WHT Calculator</title>
-  <meta name="description" content="Sierra Leone withholding tax calculator (6.5% by default)">
+  <meta name="description" content="Sierra Leone withholding tax calculator (6.5% by default, optional GST)">
   <meta name="theme-color" content="#0b7a3b">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
@@ -16,52 +16,60 @@
 <body>
   <main>
     <header>
-      <h1>WHT Calculator</h1>
-      <p class="rate">
-        Sierra Leone withholding tax ·
-        <button type="button" id="rate" class="rate-chip" aria-expanded="false" aria-controls="rate-form"><span id="rate-value">6.5%</span> <span aria-hidden="true">✎</span></button>
-        <span id="rate-custom" class="badge" hidden>custom</span>
-      </p>
+      <div>
+        <h1>WHT Calculator</h1>
+        <p class="subtitle">Sierra Leone withholding tax</p>
+      </div>
+      <button type="button" id="edit-rates" class="edit-rates" aria-expanded="false" aria-controls="rates-form">Edit rates</button>
     </header>
 
-    <form id="rate-form" class="rate-form" novalidate autocomplete="off" hidden>
-      <label for="rate-input">Tax rate (%)</label>
-      <div class="rate-row">
-        <input id="rate-input" type="text" inputmode="decimal" aria-describedby="rate-error">
-        <button type="submit">Save</button>
+    <form id="rates-form" class="rates-form" novalidate autocomplete="off" hidden>
+      <label for="wht-rate">Withholding tax (WHT) rate (%)</label>
+      <input id="wht-rate" type="text" inputmode="decimal" aria-describedby="wht-rate-error">
+      <p id="wht-rate-error" class="error" role="alert" hidden></p>
+
+      <label class="check"><input type="checkbox" id="gst-on"> Add Goods and Services Tax (GST)</label>
+
+      <div id="gst-rate-group" hidden>
+        <label for="gst-rate">Goods and Services Tax (GST) rate (%)</label>
+        <input id="gst-rate" type="text" inputmode="decimal" aria-describedby="gst-rate-error">
+        <p id="gst-rate-error" class="error" role="alert" hidden></p>
       </div>
-      <p id="rate-error" class="error" role="alert" hidden></p>
+
       <div class="rate-actions">
-        <button type="button" id="rate-cancel">Cancel</button>
-        <button type="button" id="rate-reset">Reset to 6.5%</button>
+        <button type="submit" class="primary">Save</button>
+        <button type="button" id="rates-cancel">Cancel</button>
+        <button type="button" id="rates-reset">Reset rates</button>
       </div>
     </form>
 
-    <form id="calc" novalidate autocomplete="off">
-      <label for="amount">Amount (Le)</label>
-      <input id="amount" name="amount" type="text" inputmode="decimal" placeholder="e.g. 1000" aria-describedby="error">
-      <p id="error" class="error" role="alert" hidden></p>
+    <form id="calc" class="calc" novalidate autocomplete="off">
+      <p class="hint">Type the amount you know: Total or Net</p>
 
-      <div class="buttons">
-        <button type="submit" value="total">
-          Calculate tax from total
-          <small>Tax is taken from the total amount</small>
-        </button>
-        <button type="submit" value="rest">
-          Add Tax to total
-          <small>Tax is added to the total amount</small>
-        </button>
+      <div class="field" id="total-field">
+        <label for="total">Total (Le) <span class="calc-tag">calculated</span></label>
+        <input id="total" type="text" inputmode="decimal" placeholder="e.g. 1000" aria-describedby="total-error" autofocus>
+        <p id="total-error" class="error" role="alert" hidden></p>
       </div>
-    </form>
 
-    <section id="results" class="results" aria-live="polite" hidden>
-      <p id="direction" class="direction"></p>
-      <dl>
-        <div><dt>Total</dt><dd id="total"></dd></div>
-        <div><dt id="tax-label">Tax</dt><dd id="tax"></dd></div>
-        <div><dt>Rest</dt><dd id="rest"></dd></div>
-      </dl>
-    </section>
+      <div class="line" id="gst-line" hidden>
+        <span id="gst-label">GST (15%)</span>
+        <output id="gst" aria-live="polite"></output>
+      </div>
+
+      <div class="line">
+        <span><span id="wht-label">WHT (6.5%)</span> <span id="rate-custom" class="badge" hidden>custom</span></span>
+        <output id="wht" aria-live="polite"></output>
+      </div>
+
+      <div class="field" id="net-field">
+        <label for="net">Net (Le) <span class="calc-tag">calculated</span></label>
+        <input id="net" type="text" inputmode="decimal" placeholder="e.g. 935" aria-describedby="net-error">
+        <p id="net-error" class="error" role="alert" hidden></p>
+      </div>
+
+      <button type="button" id="clear" class="clear">Clear</button>
+    </form>
   </main>
 </body>
 </html>
