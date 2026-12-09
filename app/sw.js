@@ -1,6 +1,10 @@
 // Offline support: pre-cache every app file and serve from the cache first.
-// Bump CACHE on every release so phones drop the old copy.
-var CACHE = 'wht-calc-v2';
+// Bump VERSION on every release so phones drop the old copy.
+// The main app and the dev copy (/dev/) share one origin, so each cache is
+// named after its scope and a worker only ever deletes its own old caches.
+var VERSION = 'wht-calc-v2';
+var SCOPE = self.registration.scope;
+var CACHE = VERSION + '@' + SCOPE;
 var FILES = [
   './',
   'index.html',
@@ -23,7 +27,11 @@ self.addEventListener('install', function (e) {
 
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) {
+    return Promise.all(keys.filter(function (k) {
+      var at = k.indexOf('@');
+      var own = at === -1 || k.slice(at + 1) === SCOPE; // no '@': cache from before scoping
+      return own && k !== CACHE;
+    }).map(function (k) {
       return caches.delete(k);
     }));
   }).then(function () {
@@ -33,7 +41,9 @@ self.addEventListener('activate', function (e) {
 
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(function (hit) {
+  e.respondWith(caches.open(CACHE).then(function (cache) {
+    return cache.match(e.request, { ignoreSearch: true });
+  }).then(function (hit) {
     return hit || fetch(e.request);
   }));
 });

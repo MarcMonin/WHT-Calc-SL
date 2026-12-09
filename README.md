@@ -59,12 +59,19 @@ node --test
 
 To try the app locally, serve the `app` folder (for example `python -m http.server --directory app`) and open http://localhost:8000.
 
+## Branches and test version
+
+- **`dev`**: work in progress. Every push publishes it at https://marcmonin.github.io/WHT-Calc-SL/dev/ (installs as **WHT Calc dev**).
+- **`main`**: the real app. Merge `dev` into `main` (pull request) to publish it at https://marcmonin.github.io/WHT-Calc-SL/.
+
+Each deploy publishes both branches together, and the tests of both must pass. Both versions run on the same site, so a custom rate saved in one also shows in the other.
+
 ## Change the default rate
 
 Users can already set their own rate in the app. To change the **default** (the rate used until someone changes it, and the one "Reset" goes back to):
 
 1. In `app/wht.js`, change `DEFAULT_RATE_BP`. It is in hundredths of a percent, so 650 means 6.5%.
 2. Update the "6.5%" texts in `app/index.html` (the rate shown on first load and the **Reset to 6.5%** button) and the expected values in `tests/wht.test.mjs`.
-3. In `app/sw.js`, bump `CACHE` (e.g. `wht-calc-v2` → `wht-calc-v3`) so phones replace their offline copy.
+3. In `app/sw.js`, bump `VERSION` (e.g. `wht-calc-v2` → `wht-calc-v3`) so phones replace their offline copy.
 
 Phones that saved a custom rate keep it until the user resets it.
