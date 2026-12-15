@@ -116,10 +116,68 @@ input[aria-invalid="true"] { border-color: var(--error); }
 
 .error { margin: 8px 0 0; color: var(--error); font-weight: 600; }
 
-.buttons {
+.ticks {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.ticks legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.tick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  margin: 0;
+  padding: 8px 14px;
+  font-size: 1.1rem;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.tick:has(input:checked) { border-color: var(--primary); }
+.tick:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.tick input,
+.gst-tick input {
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  flex: none;
+  accent-color: var(--primary);
+}
+
+/* The GST line looks like the WHT rate line under the title, plus a tick. */
+.gst-row { margin: 12px 0 0; }
+
+.gst-tick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin: 0;
+  font-weight: 400;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+#gst-form { margin: 12px 0 0; }
+
+.calculate {
+  display: block;
+  width: 100%;
   margin-top: 16px;
 }
 
@@ -136,15 +194,7 @@ button {
   cursor: pointer;
 }
 
-button + button { background: var(--secondary); }
 button:active { filter: brightness(0.9); }
-
-button small {
-  display: block;
-  font-size: 0.8rem;
-  font-weight: 400;
-  opacity: 0.9;
-}
 
 .results {
   margin-top: 24px;

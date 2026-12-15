@@ -1,6 +1,6 @@
 // Offline support: pre-cache every app file and serve from the cache first.
 // Bump CACHE on every release so phones drop the old copy.
-var CACHE = 'wht-calc-v2';
+var CACHE = 'wht-calc-v3';
 var FILES = [
   './',
   'index.html',

@@ -5,6 +5,7 @@
   'use strict';
 
   var DEFAULT_RATE_BP = 650; // 6.5%, in basis points (1 bp = 0.01%)
+  var DEFAULT_GST_BP = 1500; // 15%
   var MAX_CENTS = 99999999999999; // Le 999,999,999,999.99
   var MAX_INT_DIGITS = 12;
 
@@ -64,20 +65,41 @@
     return Math.floor(bp / 100) + (frac ? '.' + frac : '') + '%';
   }
 
-  // "Calculate tax from total": the amount is the total,
-  // tax = rate x total, rest = total - tax.
-  function fromTotal(totalCents, bp) {
-    var tax = Number(roundDiv(BigInt(totalCents) * BigInt(bp), 10000n));
-    return { total: totalCents, tax: tax, rest: totalCents - tax };
+  // WHT and GST are both deducted from the total, so together they must stay under 100%.
+  function ratesTooHigh(whtBp, gstBp) {
+    return whtBp + gstBp >= 10000;
   }
 
-  // "Add tax to total": the amount is what is left after tax,
-  // total = rest / (1 - rate), tax = total - rest.
-  // Returns { error: 'result-too-large' } when the total would exceed the maximum amount.
-  function fromRest(restCents, bp) {
-    var total = roundDiv(BigInt(restCents) * 10000n, 10000n - BigInt(bp));
+  // "Total" mode: the amount is the total.
+  // tax (WHT) = wht x total, gst = gst x total, rest = total - tax - gst.
+  // gstBp is optional (0 = no GST). Returns { total, tax, gst, rest }
+  // or { error: 'rates-too-high' }.
+  function fromTotal(totalCents, whtBp, gstBp) {
+    gstBp = gstBp || 0;
+    if (ratesTooHigh(whtBp, gstBp)) return { error: 'rates-too-high' };
+    var t = BigInt(totalCents);
+    var tax = Number(roundDiv(t * BigInt(whtBp), 10000n));
+    var gst = gstBp ? Number(roundDiv(t * BigInt(gstBp), 10000n)) : 0;
+    return { total: totalCents, tax: tax, gst: gst, rest: totalCents - tax - gst };
+  }
+
+  // "To pay" mode: the amount is what is left after tax.
+  // total = rest / (1 - wht - gst), tax = wht x total, gst = total - rest - tax.
+  // Without GST, tax = total - rest. The derived value absorbs rounding so the
+  // parts always add up to the total exactly.
+  // Returns { error: 'rates-too-high' } or { error: 'result-too-large' } when
+  // the total would exceed the maximum amount.
+  function fromRest(restCents, whtBp, gstBp) {
+    gstBp = gstBp || 0;
+    if (ratesTooHigh(whtBp, gstBp)) return { error: 'rates-too-high' };
+    var total = roundDiv(BigInt(restCents) * 10000n, 10000n - BigInt(whtBp) - BigInt(gstBp));
     if (total > BigInt(MAX_CENTS)) return { error: 'result-too-large' };
-    return { total: Number(total), tax: Number(total) - restCents, rest: restCents };
+    total = Number(total);
+    if (!gstBp) return { total: total, tax: total - restCents, gst: 0, rest: restCents };
+    var tax = Number(roundDiv(BigInt(total) * BigInt(whtBp), 10000n));
+    var gst = total - restCents - tax;
+    if (gst < 0) { tax += gst; gst = 0; } // tiny amounts: never show a negative GST
+    return { total: total, tax: tax, gst: gst, rest: restCents };
   }
 
   var groupFormat = new Intl.NumberFormat('en-US');
@@ -91,6 +113,7 @@
 
   var api = {
     DEFAULT_RATE_BP: DEFAULT_RATE_BP,
+    DEFAULT_GST_BP: DEFAULT_GST_BP,
     isValidRateBp: isValidRateBp,
     parseAmount: parseAmount,
     parseRate: parseRate,

@@ -1,21 +1,33 @@
 # WHT Calculator for Sierra Leone
 
-A tiny phone app that works out Sierra Leone withholding tax (WHT). The rate is **6.5%** by default and can be changed when needed.
+A tiny phone app that works out Sierra Leone withholding tax (WHT), and GST if needed. WHT is **6.5%** and GST **15%** by default, and both can be changed when needed.
 
-Type an amount, then press:
+Type an amount, tick what it is, then press **Calculate** (or Enter):
 
-- **Calculate tax from total**: tax is taken from the amount. You get the tax and the rest.
-  Example: Le 1,000.00 → tax Le 65.00, rest Le 935.00.
-- **Add Tax to total**: the amount is what should be left after tax. You get the tax and the total it is taken from.
-  Example: Le 935.00 → total Le 1,000.00, tax Le 65.00.
+- **Total**: tax is taken from the amount. You get the tax and the rest.
+  Example: Le 1,000.00 → WHT Le 65.00, rest Le 935.00.
+- **To pay**: the amount is what should be left after tax. You get the tax and the total it is taken from.
+  Example: Le 935.00 → total Le 1,000.00, WHT Le 65.00.
 
-Amounts are shown in Leones with 2 decimals, and the tax plus the rest always equals the total exactly.
+Switching between **Total** and **To pay** clears the result until you press **Calculate** again.
+
+Amounts are shown in Leones with 2 decimals, and the taxes plus the rest always equal the total exactly.
+
+### Add GST
+
+Tick **Add GST** to include GST. GST is 15% of the total and is taken out together with WHT, so 21.5% in all at the default rates.
+Example with **Total** ticked: Le 1,000.00 → WHT (6.5%) Le 65.00, GST (15%) Le 150.00, rest Le 785.00.
+
+- Ticking or unticking GST updates the result on screen straight away, using the amount that was calculated.
+- To change the GST rate, tap the rate next to the tick (**15% ✎**), just like the WHT rate below. Its editor has **Reset to 15%**.
+- The phone remembers whether GST is ticked and any custom GST rate.
+- WHT and GST together must stay under 100%.
 
 ### Use a different rate
 
 Tap the rate under the title (**6.5% ✎**), type the new rate (e.g. `7` or `7.25`) and press **Save**. Rates above 0% and below 100%, with up to 2 decimals, are accepted.
 
-- The phone remembers the rate, offline too, and a **custom** badge shows while it is not 6.5%. The result shows the rate used, e.g. **Tax (7%)**.
+- The phone remembers the rate, offline too, and a **custom** badge shows while it is not 6.5%. The result shows the rate used, e.g. **WHT (7%)**.
 - To go back, tap the rate and press **Reset to 6.5%**.
 - Saving or resetting the rate clears the current result, so calculate again afterwards.
 
@@ -42,7 +54,7 @@ A plain web app (PWA) with no dependencies and no build step, about 30 KB in tot
 | File | What it does |
 |---|---|
 | `app/wht.js` | The calculation, rounding, rate parsing and Leone formatting |
-| `app/main.js` | The screen: reads the amount, shows errors and results, and the rate editor |
+| `app/main.js` | The screen: reads the amount and ticks, shows errors and results, and the WHT and GST rate editors |
 | `app/index.html`, `app/styles.css` | Page and layout |
 | `app/sw.js` | Offline support (caches the app on the phone) |
 | `app/manifest.webmanifest`, `app/icons/` | Name and icons for installing |
@@ -59,12 +71,12 @@ node --test
 
 To try the app locally, serve the `app` folder (for example `python -m http.server --directory app`) and open http://localhost:8000.
 
-## Change the default rate
+## Change the default rates
 
-Users can already set their own rate in the app. To change the **default** (the rate used until someone changes it, and the one "Reset" goes back to):
+Users can already set their own rates in the app. To change a **default** (the rate used until someone changes it, and the one "Reset" goes back to):
 
-1. In `app/wht.js`, change `DEFAULT_RATE_BP`. It is in hundredths of a percent, so 650 means 6.5%.
-2. Update the "6.5%" texts in `app/index.html` (the rate shown on first load and the **Reset to 6.5%** button) and the expected values in `tests/wht.test.mjs`.
-3. In `app/sw.js`, bump `CACHE` (e.g. `wht-calc-v2` → `wht-calc-v3`) so phones replace their offline copy.
+1. In `app/wht.js`, change `DEFAULT_RATE_BP` (WHT) or `DEFAULT_GST_BP` (GST). They are in hundredths of a percent, so 650 means 6.5% and 1500 means 15%.
+2. Update the matching texts in `app/index.html` (the rate shown on first load: "6.5%" or "15%", and the **Reset to 6.5%** or **Reset to 15%** button) and the expected values in `tests/wht.test.mjs`.
+3. In `app/sw.js`, bump `CACHE` (e.g. `wht-calc-v3` → `wht-calc-v4`) so phones replace their offline copy.
 
 Phones that saved a custom rate keep it until the user resets it.

@@ -42,23 +42,40 @@
       <input id="amount" name="amount" type="text" inputmode="decimal" placeholder="e.g. 1000" aria-describedby="error">
       <p id="error" class="error" role="alert" hidden></p>
 
-      <div class="buttons">
-        <button type="submit" value="total">
-          Calculate tax from total
-          <small>Tax is taken from the total amount</small>
-        </button>
-        <button type="submit" value="rest">
-          Add Tax to total
-          <small>Tax is added to the total amount</small>
-        </button>
+      <fieldset class="ticks">
+        <legend>Amount is</legend>
+        <label class="tick"><input type="radio" name="mode" value="total" checked> Total</label>
+        <label class="tick"><input type="radio" name="mode" value="rest"> To pay</label>
+      </fieldset>
+
+      <p class="rate gst-row">
+        <label class="gst-tick"><input type="checkbox" id="gst-on"> Add GST</label> ·
+        <button type="button" id="gst-edit" class="rate-chip" aria-expanded="false" aria-controls="gst-form"><span id="gst-value">15%</span> <span aria-hidden="true">✎</span></button>
+        <span id="gst-custom" class="badge" hidden>custom</span>
+      </p>
+    </form>
+
+    <form id="gst-form" class="rate-form" novalidate autocomplete="off" hidden>
+      <label for="gst-input">GST rate (%)</label>
+      <div class="rate-row">
+        <input id="gst-input" type="text" inputmode="decimal" aria-describedby="gst-error">
+        <button type="submit">Save</button>
+      </div>
+      <p id="gst-error" class="error" role="alert" hidden></p>
+      <div class="rate-actions">
+        <button type="button" id="gst-cancel">Cancel</button>
+        <button type="button" id="gst-reset">Reset to 15%</button>
       </div>
     </form>
+
+    <button type="submit" form="calc" class="calculate">Calculate</button>
 
     <section id="results" class="results" aria-live="polite" hidden>
       <p id="direction" class="direction"></p>
       <dl>
         <div><dt>Total</dt><dd id="total"></dd></div>
-        <div><dt id="tax-label">Tax</dt><dd id="tax"></dd></div>
+        <div><dt id="tax-label">WHT</dt><dd id="tax"></dd></div>
+        <div id="gst-line" hidden><dt id="gst-label">GST</dt><dd id="gst"></dd></div>
         <div><dt>Rest</dt><dd id="rest"></dd></div>
       </dl>
     </section>
