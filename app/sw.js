@@ -2,7 +2,7 @@
 // Bump VERSION on every release so phones drop the old copy.
 // The main app and the dev copy (/dev/) share one origin, so each cache is
 // named after its scope and a worker only ever deletes its own old caches.
-var VERSION = 'wht-calc-v3';
+var VERSION = 'wht-calc-v4';
 var SCOPE = self.registration.scope;
 var CACHE = VERSION + '@' + SCOPE;
 var FILES = [
@@ -19,7 +19,9 @@ var FILES = [
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (cache) {
-    return cache.addAll(FILES);
+    // cache: 'reload' skips the browser's HTTP cache, so a new version never
+    // stores stale copies of the previous release's files.
+    return cache.addAll(FILES.map(function (f) { return new Request(f, { cache: 'reload' }); }));
   }).then(function () {
     return self.skipWaiting();
   }));
