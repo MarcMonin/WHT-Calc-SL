@@ -77,6 +77,6 @@ Users can already set their own rates in the app. To change a **default** (the r
 
 1. In `app/wht.js`, change `DEFAULT_RATE_BP` (WHT) or `DEFAULT_GST_BP` (GST). They are in hundredths of a percent, so 650 means 6.5% and 1500 means 15%.
 2. Update the matching texts in `app/index.html` (the rate shown on first load: "6.5%" or "15%", and the **Reset to 6.5%** or **Reset to 15%** button) and the expected values in `tests/wht.test.mjs`.
-3. In `app/sw.js`, bump `CACHE` (e.g. `wht-calc-v3` → `wht-calc-v4`) so phones replace their offline copy.
+3. In `app/sw.js`, bump `VERSION` (e.g. `wht-calc-v4` → `wht-calc-v5`) so phones replace their offline copy.
 
 Phones that saved a custom rate keep it until the user resets it.
