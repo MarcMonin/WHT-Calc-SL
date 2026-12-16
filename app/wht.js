@@ -1,4 +1,4 @@
-// Sierra Leone withholding tax (WHT) and optional GST calculation. Pure functions, no DOM.
+// Sierra Leone withholding tax (WHT) calculation. Pure functions, no DOM.
 // All money is handled as integer cents; intermediate products use BigInt so
 // rounding is exact for every accepted amount.
 (function (root) {
@@ -104,16 +104,11 @@
 
   var groupFormat = new Intl.NumberFormat('en-US');
 
-  // 250000000 -> "2,500,000.00"
-  function formatAmount(cents) {
-    var c = BigInt(cents);
-    var frac = String(c % 100n);
-    return groupFormat.format(c / 100n) + '.' + (frac.length < 2 ? '0' + frac : frac);
-  }
-
   // 250000000 -> "Le 2,500,000.00"
   function formatLe(cents) {
-    return 'Le ' + formatAmount(cents);
+    var c = BigInt(cents);
+    var frac = String(c % 100n);
+    return 'Le ' + groupFormat.format(c / 100n) + '.' + (frac.length < 2 ? '0' + frac : frac);
   }
 
   var api = {
@@ -124,8 +119,7 @@
     parseRate: parseRate,
     formatRate: formatRate,
     fromTotal: fromTotal,
-    fromNet: fromNet,
-    formatAmount: formatAmount,
+    fromRest: fromRest,
     formatLe: formatLe
   };
 

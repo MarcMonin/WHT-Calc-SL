@@ -1,9 +1,9 @@
-// Calculator screen: Total and Net fields that fill each other in as you type,
-// and the Edit rates panel (WHT rate, optional GST).
+// Calculator screen: reads the amount, validates it and shows the results.
 (function () {
   'use strict';
 
   var ERRORS = {
+    'empty': 'Enter an amount.',
     'not-a-number': 'Enter a number, like 1500 or 1,500.50.',
     'not-positive': 'The amount must be greater than zero.',
     'too-many-decimals': 'Use at most 2 decimal places.',
@@ -36,8 +36,8 @@
   // The last successful calculation, so toggling GST can redo it.
   var lastCalc = null;
 
-  function $(id) {
-    return document.getElementById(id);
+  function show(id, text) {
+    document.getElementById(id).textContent = text;
   }
 
   // Storage may be unavailable; settings then apply until the app is closed.

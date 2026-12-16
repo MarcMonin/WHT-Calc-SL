@@ -30,12 +30,6 @@ test('parseAmount rejects invalid amounts', () => {
   assert.deepEqual(parseAmount('1000000000000'), { error: 'too-large' });
 });
 
-// Old "add tax to total" formula, kept to prove results without GST did not change.
-const oldRestTotal = (rest, bp) => {
-  const n = BigInt(rest) * 10000n, d = 10000n - BigInt(bp);
-  return Number((n * 2n + d) / (2n * d));
-};
-
 test('fromTotal matches spec examples', () => {
   assert.deepEqual(fromTotal(100000, BP), { total: 100000, tax: 6500, gst: 0, rest: 93500 });
   assert.deepEqual(fromTotal(12345, BP), { total: 12345, tax: 802, gst: 0, rest: 11543 });
@@ -44,10 +38,8 @@ test('fromTotal matches spec examples', () => {
 
 test('fromTotal rounds halves up', () => {
   // 0.10 * 6.5% = 0.0065 -> 0.01; 0.07 * 6.5% = 0.00455 -> 0.00
-  assert.equal(fromTotal(10, BP).wht, 1);
-  assert.equal(fromTotal(7, BP).wht, 0);
-  // 1.00 * 6.5% = 0.065 -> 0.07, so typing "1" in Total gives Net 0.93
-  assert.equal(fromTotal(100, BP).net, 93);
+  assert.equal(fromTotal(10, BP).tax, 1);
+  assert.equal(fromTotal(7, BP).tax, 0);
 });
 
 test('custom rates', () => {
@@ -110,43 +102,21 @@ test('WHT + GST + rest always equals total', () => {
   }
 });
 
-test('without GST, fromNet gives the same total as before', () => {
-  for (const bp of [1, 650, 725, 5000, 9999]) {
-    for (let c = 1; c <= 20000; c++) {
-      assert.equal(fromNet(c, bp).total, oldRestTotal(c, bp), `changed for ${c} at ${bp}`);
-    }
-  }
-});
-
-test('total + GST - WHT always equals net, taxes never negative', () => {
+test('tax + rest always equals total', () => {
   const amounts = [];
   for (let c = 1; c <= 10000; c++) amounts.push(c);
   for (let i = 0; i < 2000; i++) amounts.push(1 + Math.floor(Math.random() * 99999999999999));
   amounts.push(99999999999999);
-  const rates = [[1, 0], [650, 0], [725, 0], [5000, 0], [9999, 0], [650, 1500], [1, 9999], [9999, 1], [650, 1]];
-  for (const [w, g] of rates) {
+  for (const bp of [1, 650, 725, 5000, 9999]) {
     for (const c of amounts) {
-      for (const r of [fromTotal(c, w, g), fromNet(c, w, g)]) {
+      for (const r of [fromTotal(c, bp), fromRest(c, bp)]) {
         if (r.error) {
           assert.equal(r.error, 'result-too-large');
           continue;
         }
-        const ok = Number.isSafeInteger(r.total) && r.total >= 1 && r.total <= 99999999999999 &&
-          r.net >= 0 && r.net <= 99999999999999 && r.wht >= 0 && r.gst >= 0;
-        assert.ok(ok, `bad result for ${c} at ${w}/${g}: ${JSON.stringify(r)}`);
-        assert.equal(r.total + r.gst - r.wht, r.net, `mismatch for ${c} at ${w}/${g}`);
+        assert.ok(Number.isSafeInteger(r.total) && r.total <= 99999999999999 && r.tax >= 0, `bad result for ${c} at ${bp}`);
+        assert.equal(r.tax + r.rest, r.total, `mismatch for ${c} at ${bp}`);
       }
-    }
-  }
-});
-
-test('typing the net gives exact taxes whenever a total allows it', () => {
-  for (const [w, g] of [[650, 1500], [650, 0], [725, 1800]]) {
-    for (let B = 1; B <= 20000; B++) {
-      const net = fromTotal(B, w, g).net;
-      const r = fromNet(net, w, g);
-      const exact = fromTotal(r.total, w, g);
-      assert.deepEqual(r, exact, `inexact for net ${net} at ${w}/${g}`);
     }
   }
 });
@@ -156,8 +126,6 @@ test('formatLe', () => {
   assert.equal(formatLe(100000), 'Le 1,000.00');
   assert.equal(formatLe(250000000), 'Le 2,500,000.00');
   assert.equal(formatLe(99999999999999), 'Le 999,999,999,999.99');
-  assert.equal(formatAmount(100000), '1,000.00');
-  assert.equal(formatAmount(5), '0.05');
 });
 
 test('parseRate accepts valid rates', () => {
