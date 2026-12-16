@@ -1,6 +1,10 @@
 // Offline support: pre-cache every app file and serve from the cache first.
-// Bump CACHE on every release so phones drop the old copy.
-var CACHE = 'wht-calc-v3';
+// Bump VERSION on every release so phones drop the old copy.
+// The main app and the dev copy (/dev/) share one origin, so each cache is
+// named after its scope and a worker only ever deletes its own old caches.
+var VERSION = 'wht-calc-v3';
+var SCOPE = self.registration.scope;
+var CACHE = VERSION + '@' + SCOPE;
 var FILES = [
   './',
   'index.html',
