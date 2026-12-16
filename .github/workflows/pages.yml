@@ -1,8 +1,11 @@
 name: Deploy to GitHub Pages
 
+# GitHub Pages hosts one site per repo, so every run publishes both branches:
+# main at the root and dev under /dev/. A push to dev only changes /dev/;
+# merging dev into main updates the root.
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch:
 
 permissions:
@@ -15,21 +18,46 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          path: main
+      - uses: actions/checkout@v7
+        with:
+          ref: dev
+          path: dev
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Run tests (main)
+        working-directory: main
+        run: node --test
+      - name: Run tests (dev)
+        working-directory: dev
+        run: node --test
+      - name: Assemble site
+        run: |
+          cp -r main/app site
+          cp -r dev/app site/dev
+          # Label the dev copy so it can't be mistaken for the real app.
+          sed -i 's/"WHT Calculator"/"WHT Calculator (dev)"/; s/"WHT Calc"/"WHT Calc dev"/' site/dev/manifest.webmanifest
+          sed -i 's|<title>WHT Calculator</title>|<title>WHT Calculator (dev)</title>|' site/dev/index.html
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  # Deploying from a separate job means the artifact is fully uploaded and
+  # visible before deploy-pages looks for it.
   deploy:
+    needs: build
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      - name: Run tests
-        run: node --test
-      - uses: actions/configure-pages@v6
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: app
       - id: deployment
         uses: actions/deploy-pages@v5
