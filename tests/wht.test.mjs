@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { DEFAULT_RATE_BP, DEFAULT_GST_BP, parseAmount, parseRate, formatRate, fromTotal, fromNet, formatAmount, formatLe } = require('../app/wht.js');
+const { DEFAULT_RATE_BP, DEFAULT_GST_BP, parseAmount, parseRate, formatRate, fromTotal, fromRest, formatLe } = require('../app/wht.js');
 
 const BP = DEFAULT_RATE_BP; // 6.5%
 const GST = DEFAULT_GST_BP; // 15%
@@ -37,9 +37,9 @@ const oldRestTotal = (rest, bp) => {
 };
 
 test('fromTotal matches spec examples', () => {
-  assert.deepEqual(fromTotal(100000, BP), { total: 100000, gst: 0, wht: 6500, net: 93500 });
-  assert.deepEqual(fromTotal(12345, BP), { total: 12345, gst: 0, wht: 802, net: 11543 });
-  assert.deepEqual(fromTotal(250000000, BP), { total: 250000000, gst: 0, wht: 16250000, net: 233750000 });
+  assert.deepEqual(fromTotal(100000, BP), { total: 100000, tax: 6500, gst: 0, rest: 93500 });
+  assert.deepEqual(fromTotal(12345, BP), { total: 12345, tax: 802, gst: 0, rest: 11543 });
+  assert.deepEqual(fromTotal(250000000, BP), { total: 250000000, tax: 16250000, gst: 0, rest: 233750000 });
 });
 
 test('fromTotal rounds halves up', () => {
@@ -51,32 +51,63 @@ test('fromTotal rounds halves up', () => {
 });
 
 test('custom rates', () => {
-  assert.deepEqual(fromTotal(100000, 725), { total: 100000, gst: 0, wht: 7250, net: 92750 });
-  assert.deepEqual(fromNet(93000, 700), { total: 100000, gst: 0, wht: 7000, net: 93000 });
+  assert.deepEqual(fromTotal(100000, 725), { total: 100000, tax: 7250, gst: 0, rest: 92750 });
+  assert.deepEqual(fromRest(93000, 700), { total: 100000, tax: 7000, gst: 0, rest: 93000 });
 });
 
-test('fromNet matches spec examples', () => {
-  assert.deepEqual(fromNet(93500, BP), { total: 100000, gst: 0, wht: 6500, net: 93500 });
-  assert.deepEqual(fromNet(10000, BP), { total: 10695, gst: 0, wht: 695, net: 10000 });
+test('fromRest rejects totals above the maximum', () => {
+  assert.deepEqual(fromRest(99999999999999, 9999), { error: 'result-too-large' });
+  // At 6.5% the largest rest that still fits is Le 934,999,999,999.99
+  assert.deepEqual(fromRest(93499999999999, BP), { total: 99999999999999, tax: 6500000000000, gst: 0, rest: 93499999999999 });
+  assert.deepEqual(fromRest(93500000000000, BP), { error: 'result-too-large' });
 });
 
-test('GST examples', () => {
-  assert.deepEqual(fromTotal(100000, BP, GST), { total: 100000, gst: 15000, wht: 6500, net: 108500 });
-  assert.deepEqual(fromTotal(12345, BP, GST), { total: 12345, gst: 1852, wht: 802, net: 13395 });
-  assert.deepEqual(fromNet(108500, BP, GST), { total: 100000, gst: 15000, wht: 6500, net: 108500 });
-  // No total gives exactly 100.00, so the WHT absorbs the cent (5.99 -> 6.00).
-  assert.deepEqual(fromNet(10000, BP, GST), { total: 9217, gst: 1383, wht: 600, net: 10000 });
-  assert.deepEqual(fromTotal(100000, BP, 1800), { total: 100000, gst: 18000, wht: 6500, net: 111500 });
+test('fromRest matches spec examples', () => {
+  assert.deepEqual(fromRest(93500, BP), { total: 100000, tax: 6500, gst: 0, rest: 93500 });
+  assert.deepEqual(fromRest(10000, BP), { total: 10695, tax: 695, gst: 0, rest: 10000 });
 });
 
-test('results above the maximum are rejected', () => {
-  assert.deepEqual(fromNet(99999999999999, 9999), { error: 'result-too-large' });
-  // At 6.5% the largest net that still fits is Le 934,999,999,999.99
-  assert.deepEqual(fromNet(93499999999999, BP), { total: 99999999999999, gst: 0, wht: 6500000000000, net: 93499999999999 });
-  assert.deepEqual(fromNet(93500000000000, BP), { error: 'result-too-large' });
-  // GST can push the net over the maximum when typing the total
-  assert.deepEqual(fromTotal(99999999999999, BP, 9999), { error: 'result-too-large' });
-  assert.equal(fromTotal(99999999999999, BP).error, undefined);
+test('default GST rate is 15%', () => {
+  assert.equal(DEFAULT_GST_BP, 1500);
+});
+
+test('fromTotal with GST matches spec examples', () => {
+  assert.deepEqual(fromTotal(100000, BP, GST), { total: 100000, tax: 6500, gst: 15000, rest: 78500 });
+  assert.deepEqual(fromTotal(12345, BP, GST), { total: 12345, tax: 802, gst: 1852, rest: 9691 });
+});
+
+test('fromRest with GST matches spec examples', () => {
+  assert.deepEqual(fromRest(78500, BP, GST), { total: 100000, tax: 6500, gst: 15000, rest: 78500 });
+  assert.deepEqual(fromRest(10000, BP, GST), { total: 12739, tax: 828, gst: 1911, rest: 10000 });
+  assert.deepEqual(fromRest(80000000000000, BP, GST), { error: 'result-too-large' });
+});
+
+test('WHT and GST together must be under 100%', () => {
+  for (const [w, g] of [[9000, 1500], [8500, 1500]]) {
+    assert.deepEqual(fromTotal(100000, w, g), { error: 'rates-too-high' });
+    assert.deepEqual(fromRest(100000, w, g), { error: 'rates-too-high' });
+  }
+  assert.ok(!fromTotal(100000, 8499, 1500).error);
+  assert.ok(!fromRest(100000, 8499, 1500).error);
+});
+
+test('WHT + GST + rest always equals total', () => {
+  const amounts = [];
+  for (let c = 1; c <= 5000; c++) amounts.push(c);
+  for (let i = 0; i < 1000; i++) amounts.push(1 + Math.floor(Math.random() * 99999999999999));
+  amounts.push(99999999999999);
+  for (const [w, g] of [[650, 1500], [1, 1], [650, 1], [1, 1500], [725, 1250], [5000, 4999], [9998, 1]]) {
+    for (const c of amounts) {
+      for (const r of [fromTotal(c, w, g), fromRest(c, w, g)]) {
+        if (r.error) {
+          assert.equal(r.error, 'result-too-large');
+          continue;
+        }
+        assert.ok(r.tax >= 0 && r.gst >= 0 && r.rest >= 0 && r.total <= 99999999999999, `bad result for ${c} at ${w}+${g}`);
+        assert.equal(r.tax + r.gst + r.rest, r.total, `mismatch for ${c} at ${w}+${g}`);
+      }
+    }
+  }
 });
 
 test('without GST, fromNet gives the same total as before', () => {

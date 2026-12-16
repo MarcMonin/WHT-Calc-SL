@@ -1,26 +1,35 @@
 # WHT Calculator for Sierra Leone
 
-A tiny phone app that works out Sierra Leone withholding tax (WHT). The WHT rate is **6.5%** by default and can be changed. A Goods and Services Tax (GST) can be added for invoices that carry one.
+A tiny phone app that works out Sierra Leone withholding tax (WHT), and GST if needed. WHT is **6.5%** and GST **15%** by default, and both can be changed when needed.
 
-The screen always shows **Total**, **WHT** and **Net**. Type the amount you know in **Total** or in **Net**; the other fields fill in as you type, and the one you did not type in is marked *calculated*.
+Type an amount, tick what it is, then press **Calculate** (or Enter):
 
-- Type in **Total**: the WHT is taken from it and you get the Net.
-  Example: Total 1000 → WHT (6.5%) Le 65.00, Net 935.00.
-- Type in **Net**: you get the Total it comes from.
-  Example: Net 935 → Total 1,000.00, WHT (6.5%) Le 65.00.
+- **Total**: tax is taken from the amount. You get the tax and the rest.
+  Example: Le 1,000.00 → WHT Le 65.00, rest Le 935.00.
+- **To pay**: the amount is what should be left after tax. You get the tax and the total it is taken from.
+  Example: Le 935.00 → total Le 1,000.00, WHT Le 65.00.
 
-Amounts are in Leones with 2 decimals, and Total + GST − WHT always equals Net exactly. **Clear** empties everything.
+Switching between **Total** and **To pay** clears the result until you press **Calculate** again.
+
+Amounts are shown in Leones with 2 decimals, and the taxes plus the rest always equal the total exactly.
+
+### Add GST
+
+Tick **Add GST** to include GST. GST is 15% of the total and is taken out together with WHT, so 21.5% in all at the default rates.
+Example with **Total** ticked: Le 1,000.00 → WHT (6.5%) Le 65.00, GST (15%) Le 150.00, rest Le 785.00.
+
+- Ticking or unticking GST updates the result on screen straight away, using the amount that was calculated.
+- To change the GST rate, tap the rate next to the tick (**15% ✎**), just like the WHT rate below. Its editor has **Reset to 15%**.
+- The phone remembers whether GST is ticked and any custom GST rate.
+- WHT and GST together must stay under 100%.
 
 ### Edit rates
 
 Tap **Edit rates** (top right) to open the rate settings, then press **Save**:
 
-- **Withholding tax (WHT) rate**: e.g. `7` or `7.25`. A **custom** badge shows next to WHT while it is not 6.5%.
-- **Add Goods and Services Tax (GST)**: tick it to add GST on top of the total. The **GST rate** field (15% by default) appears once it is ticked. A **GST** line then shows between Total and WHT. The WHT stays a percentage of the total before GST, so Net = Total + GST − WHT.
-  Example with GST at 15%: Total 1000 → GST Le 150.00, WHT Le 65.00, Net 1,085.00.
-- **Reset rates** puts WHT back to 6.5% and GST back to 15%. It does not turn GST on or off.
-
-Rates above 0% and below 100%, with up to 2 decimals, are accepted. The phone remembers the settings, offline too. Saving recalculates from the amount you typed.
+- The phone remembers the rate, offline too, and a **custom** badge shows while it is not 6.5%. The result shows the rate used, e.g. **WHT (7%)**.
+- To go back, tap the rate and press **Reset to 6.5%**.
+- Saving or resetting the rate clears the current result, so calculate again afterwards.
 
 **Open the app:** https://marcmonin.github.io/WHT-Calc-SL/
 
@@ -44,8 +53,8 @@ A plain web app (PWA) with no dependencies and no build step, about 35 KB in tot
 
 | File | What it does |
 |---|---|
-| `app/wht.js` | The calculation (WHT and GST, both directions), rounding, rate parsing and Leone formatting |
-| `app/main.js` | The screen: Total and Net fields that fill each other in, errors, and the Edit rates panel |
+| `app/wht.js` | The calculation, rounding, rate parsing and Leone formatting |
+| `app/main.js` | The screen: reads the amount and ticks, shows errors and results, and the WHT and GST rate editors |
 | `app/index.html`, `app/styles.css` | Page and layout |
 | `app/sw.js` | Offline support (caches the app on the phone) |
 | `app/manifest.webmanifest`, `app/icons/` | Name and icons for installing |

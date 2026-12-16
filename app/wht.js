@@ -4,8 +4,8 @@
 (function (root) {
   'use strict';
 
-  var DEFAULT_RATE_BP = 650; // WHT 6.5%, in basis points (1 bp = 0.01%)
-  var DEFAULT_GST_BP = 1500; // GST 15%
+  var DEFAULT_RATE_BP = 650; // 6.5%, in basis points (1 bp = 0.01%)
+  var DEFAULT_GST_BP = 1500; // 15%
   var MAX_CENTS = 99999999999999; // Le 999,999,999,999.99
   var MAX_INT_DIGITS = 12;
 
@@ -65,43 +65,41 @@
     return Math.floor(bp / 100) + (frac ? '.' + frac : '') + '%';
   }
 
-  // Taxes on a total B (cents) at WHT rate w and GST rate g (basis points,
-  // g = 0 when GST is off): GST is added on top, WHT is taken from B.
-  function split(B, w, g) {
-    var gst = roundDiv(B * g, 10000n);
-    var wht = roundDiv(B * w, 10000n);
-    return { total: B, gst: gst, wht: wht, net: B + gst - wht };
+  // WHT and GST are both deducted from the total, so together they must stay under 100%.
+  function ratesTooHigh(whtBp, gstBp) {
+    return whtBp + gstBp >= 10000;
   }
 
-  function toNumbers(r) {
-    return { total: Number(r.total), gst: Number(r.gst), wht: Number(r.wht), net: Number(r.net) };
-  }
-
-  // The user typed the total: net = total + GST - WHT.
-  // Returns { error: 'result-too-large' } when the net would exceed the maximum amount.
+  // "Total" mode: the amount is the total.
+  // tax (WHT) = wht x total, gst = gst x total, rest = total - tax - gst.
+  // gstBp is optional (0 = no GST). Returns { total, tax, gst, rest }
+  // or { error: 'rates-too-high' }.
   function fromTotal(totalCents, whtBp, gstBp) {
-    var r = split(BigInt(totalCents), BigInt(whtBp), BigInt(gstBp || 0));
-    if (r.net > BigInt(MAX_CENTS)) return { error: 'result-too-large' };
-    return toNumbers(r);
+    gstBp = gstBp || 0;
+    if (ratesTooHigh(whtBp, gstBp)) return { error: 'rates-too-high' };
+    var t = BigInt(totalCents);
+    var tax = Number(roundDiv(t * BigInt(whtBp), 10000n));
+    var gst = gstBp ? Number(roundDiv(t * BigInt(gstBp), 10000n)) : 0;
+    return { total: totalCents, tax: tax, gst: gst, rest: totalCents - tax - gst };
   }
 
-  // The user typed the net: find the total that leaves exactly that net, so
-  // both taxes match their rates. Rounding means one may not exist; then the
-  // WHT absorbs the one-cent difference so the values still add up.
-  // Returns { error: 'result-too-large' } when the total would exceed the maximum amount.
-  function fromNet(netCents, whtBp, gstBp) {
-    var N = BigInt(netCents), w = BigInt(whtBp), g = BigInt(gstBp || 0);
-    var B0 = roundDiv(N * 10000n, 10000n + g - w);
-    var tries = [B0, B0 - 1n, B0 + 1n];
-    for (var i = 0; i < tries.length; i++) {
-      var B = tries[i];
-      if (B < 1n || B > BigInt(MAX_CENTS)) continue;
-      var r = split(B, w, g);
-      if (r.net === N) return toNumbers(r);
-    }
-    if (B0 > BigInt(MAX_CENTS)) return { error: 'result-too-large' };
-    var gst = roundDiv(B0 * g, 10000n);
-    return toNumbers({ total: B0, gst: gst, wht: B0 + gst - N, net: N });
+  // "To pay" mode: the amount is what is left after tax.
+  // total = rest / (1 - wht - gst), tax = wht x total, gst = total - rest - tax.
+  // Without GST, tax = total - rest. The derived value absorbs rounding so the
+  // parts always add up to the total exactly.
+  // Returns { error: 'rates-too-high' } or { error: 'result-too-large' } when
+  // the total would exceed the maximum amount.
+  function fromRest(restCents, whtBp, gstBp) {
+    gstBp = gstBp || 0;
+    if (ratesTooHigh(whtBp, gstBp)) return { error: 'rates-too-high' };
+    var total = roundDiv(BigInt(restCents) * 10000n, 10000n - BigInt(whtBp) - BigInt(gstBp));
+    if (total > BigInt(MAX_CENTS)) return { error: 'result-too-large' };
+    total = Number(total);
+    if (!gstBp) return { total: total, tax: total - restCents, gst: 0, rest: restCents };
+    var tax = Number(roundDiv(BigInt(total) * BigInt(whtBp), 10000n));
+    var gst = total - restCents - tax;
+    if (gst < 0) { tax += gst; gst = 0; } // tiny amounts: never show a negative GST
+    return { total: total, tax: tax, gst: gst, rest: restCents };
   }
 
   var groupFormat = new Intl.NumberFormat('en-US');
